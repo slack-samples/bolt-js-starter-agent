@@ -12,10 +12,6 @@ function installationDir(enterpriseId, teamId, isEnterpriseInstall) {
   return `installations/${enterpriseId || 'none'}-${team || 'none'}`;
 }
 
-/**
- * OAuth installation store backed by a private Vercel Blob store, with a bot token fallback for before anyone
- * completes OAuth.
- */
 export class BlobInstallationStore {
   /**
    * @param {object} [options]
@@ -90,7 +86,6 @@ export class BlobInstallationStore {
   }
 
   /**
-   * Looks up the fallback bot's IDs with auth.test once and caches them.
    * @private
    * @returns {Promise<{ id?: string, token: string, userId?: string }>}
    */

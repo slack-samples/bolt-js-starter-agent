@@ -25,18 +25,15 @@ function isAppMention(event, botUserId) {
  * @returns {Promise<void>}
  */
 export async function handleMessage({ client, context, event, logger, say, sayStream, setStatus }) {
-  // Skip message subtypes (edits, deletes, etc.)
   if (!isGenericMessageEvent(event)) return;
 
-  // Skip bot messages
   if (event.bot_id) return;
 
   const isDm = event.channel_type === 'im';
   const isThreadReply = !!event.thread_ts;
 
-  if (isDm) {
-    // DMs are always handled
-  } else if (isThreadReply) {
+  if (!isDm) {
+    if (!isThreadReply) return;
     if (isAppMention(event, context.botUserId)) return;
 
     const hasOwnHistory =
@@ -46,9 +43,6 @@ export async function handleMessage({ client, context, event, logger, say, saySt
         /** @type {string} */ (context.userId),
       )) !== null;
     if (!hasOwnHistory) return;
-  } else {
-    // Top-level channel messages are handled by app_mentioned
-    return;
   }
 
   try {
@@ -57,10 +51,8 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     const threadTs = event.thread_ts || event.ts;
     const userId = /** @type {string} */ (context.userId);
 
-    // Get conversation history
     const history = await conversationStore.getHistory(channelId, threadTs, userId);
 
-    // Set assistant thread status with loading messages
     await setStatus({
       status: 'Thinking\u2026',
       loading_messages: [
@@ -72,21 +64,17 @@ export async function handleMessage({ client, context, event, logger, say, saySt
       ],
     });
 
-    // Build input for the agent
     /** @type {import('ai').ModelMessage[]} */
     const messages = history ? [...history, { role: 'user', content: text }] : [{ role: 'user', content: text }];
 
-    // Run the agent
     const deps = new AgentDeps(client, userId, channelId, threadTs, event.ts, context.userToken);
     const result = await runAgent(messages, deps);
 
-    // Stream response in thread with feedback buttons
     const streamer = sayStream();
     await streamer.append({ markdown_text: result.text });
     const feedbackBlocks = buildFeedbackBlocks();
     await streamer.stop({ blocks: feedbackBlocks });
 
-    // Store conversation history
     await conversationStore.setHistory(channelId, threadTs, userId, result.messages);
   } catch (e) {
     logger.error(`Failed to handle message: ${e}`);

@@ -14,7 +14,6 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
     const threadTs = event.thread_ts || event.ts;
     const userId = /** @type {string} */ (context.userId);
 
-    // Strip the bot mention from the text
     const cleanedText = text.replace(/<@[A-Z0-9]+>/g, '').trim();
 
     if (!cleanedText) {
@@ -25,7 +24,6 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
       return;
     }
 
-    // Set assistant thread status with loading messages
     await setStatus({
       status: 'Thinking\u2026',
       loading_messages: [
@@ -37,24 +35,20 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
       ],
     });
 
-    // Get conversation history
     const history = await conversationStore.getHistory(channelId, threadTs, userId);
     /** @type {import('ai').ModelMessage[]} */
     const messages = history
       ? [...history, { role: 'user', content: cleanedText }]
       : [{ role: 'user', content: cleanedText }];
 
-    // Run the agent
     const deps = new AgentDeps(client, userId, channelId, threadTs, event.ts, context.userToken);
     const result = await runAgent(messages, deps);
 
-    // Stream response in thread with feedback buttons
     const streamer = sayStream();
     await streamer.append({ markdown_text: result.text });
     const feedbackBlocks = buildFeedbackBlocks();
     await streamer.stop({ blocks: feedbackBlocks });
 
-    // Store conversation history
     await conversationStore.setHistory(channelId, threadTs, userId, result.messages);
   } catch (e) {
     logger.error(`Failed to handle app mention: ${e}`);

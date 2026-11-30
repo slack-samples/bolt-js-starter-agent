@@ -18,7 +18,6 @@ const EMOJI_DESCRIPTION =
   '- Network/connectivity: satellite, signal_strength\n' +
   '- Agreement/acknowledgment: thumbsup, ok_hand, saluting_face, +1';
 
-/** Emoji reaction tool for the starter agent. */
 export const addEmojiReaction = tool({
   description: EMOJI_DESCRIPTION,
   inputSchema: z.object({

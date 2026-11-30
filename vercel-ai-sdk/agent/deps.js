@@ -1,6 +1,3 @@
-/**
- * Dependencies passed to the agent as run context.
- */
 export class AgentDeps {
   /**
    * @param {import('@slack/web-api').WebClient} client
