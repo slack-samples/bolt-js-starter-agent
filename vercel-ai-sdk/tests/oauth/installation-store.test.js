@@ -75,6 +75,19 @@ describe('BlobInstallationStore', () => {
     assert.deepStrictEqual(fetched.user, { id: 'U1', token: 'xoxp-1' });
   });
 
+  it("drops the user token for someone who hasn't installed", async () => {
+    const store = new BlobInstallationStore({ blob });
+    await store.storeInstallation({
+      team: { id: 'T1' },
+      user: { id: 'U1', token: 'xoxp-1' },
+      bot: { token: 'xoxb-1', userId: 'UBOT', id: 'B1' },
+      isEnterpriseInstall: false,
+    });
+    const fetched = await store.fetchInstallation({ teamId: 'T1', userId: 'U3', isEnterpriseInstall: false });
+    assert.strictEqual(fetched.bot.token, 'xoxb-1');
+    assert.strictEqual(fetched.user.token, undefined);
+  });
+
   it('keys enterprise installs by enterprise', async () => {
     const store = new BlobInstallationStore({ blob });
     await store.storeInstallation({
