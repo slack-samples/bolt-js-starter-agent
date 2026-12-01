@@ -6,10 +6,10 @@ A minimal starter template for building AI-powered Slack agents with [Bolt for J
 
 The starter agent interacts with users through four entry points:
 
-* **App Home** — Displays a welcome message with instructions on how to interact.
-* **Direct Messages** — Users message the agent directly. It responds in-thread, maintaining context across follow-ups.
-* **Channel @mentions** — Mention the agent in any channel to get a response without leaving the conversation.
-* **Assistant Panel** — Users click _Add Agent_ in Slack, select the agent, and pick from suggested prompts or type a message.
+- **App Home** — Displays a welcome message with instructions on how to interact.
+- **Direct Messages** — Users message the agent directly. It responds in-thread, maintaining context across follow-ups.
+- **Channel @mentions** — Mention the agent in any channel to get a response without leaving the conversation.
+- **Assistant Panel** — Users click _Add Agent_ in Slack, select the agent, and pick from suggested prompts or type a message.
 
 The template also includes one example tool (emoji reactions). Add your own tools to customize it for your use case.
 
@@ -34,8 +34,11 @@ Install the [Slack MCP and Skills Plugin](https://docs.slack.dev/ai/slack-skills
 Run this in a Claude Code session:
 
 ```
-/plugin install slack@claude-plugins-official
+/plugin marketplace add slackapi/slack-skills-plugin
+/plugin install slack@slack
 ```
+
+**Enable auto-updates**: `/plugin` > Marketplaces > `slack` > Enable auto-update.
 
 #### Codex
 
@@ -71,8 +74,8 @@ npx skills add slackapi/slack-skills-plugin -y -a opencode
 
 Install the latest version of the Slack CLI for your operating system:
 
-* [Slack CLI for macOS & Linux](https://docs.slack.dev/tools/slack-cli/guides/installing-the-slack-cli-for-mac-and-linux/)
-* [Slack CLI for Windows](https://docs.slack.dev/tools/slack-cli/guides/installing-the-slack-cli-for-windows/)
+- [Slack CLI for macOS & Linux](https://docs.slack.dev/tools/slack-cli/guides/installing-the-slack-cli-for-mac-and-linux/)
+- [Slack CLI for Windows](https://docs.slack.dev/tools/slack-cli/guides/installing-the-slack-cli-for-windows/)
 
 You'll also need to log in if this is your first time using the Slack CLI.
 
@@ -267,7 +270,7 @@ Once the agent is running, there are several ways to interact:
 
 **Direct Messages** — Open a DM with the agent. You'll see suggested prompts like _Write a Message_, _Summarize_, and _Brainstorm_ — pick one or type your own message. The agent replies in a thread. Send follow-up messages in the same thread and the agent will maintain the full conversation context.
 
-**Channel @mentions** — Invite the agent to a channel by typing `/invite @agent-name` in the message box, then @mention it followed by your message. The agent responds in a thread so the channel stays clean.
+**Channel @mentions** — Invite the agent to a channel by typing `/invite @agent-name` in the message box, then @mention it followed by your message. The agent responds in a thread so the channel stays clean. In that thread, the agent replies to follow-up messages from the person who mentioned it. Anyone else in the thread can @mention the agent to start their own conversation and the agent keeps each person's conversation separate.
 
 **Assistant Panel** — Click _Add Agent_ in the top-right corner of Slack, select the agent from the list, then pick a suggested prompt or type a message.
 
@@ -308,18 +311,18 @@ Every incoming request is routed to a "listener". This directory groups each lis
 
 **`/listeners/events`** — Handles incoming events:
 
-* `app-home-opened.js` — Publishes the App Home view, or pins suggested prompts to the agent DM Messages tab (branches on `event.tab`).
-* `app-mentioned.js` — Responds to @mentions in channels.
-* `message.js` — Responds to direct messages from users.
+- `app-home-opened.js` — Publishes the App Home view, or pins suggested prompts to the agent DM Messages tab (branches on `event.tab`).
+- `app-mentioned.js` — Responds to @mentions in channels.
+- `message.js` — Responds to direct messages from users.
 
 **`/listeners/actions`** — Handles interactive components:
 
-* `feedback-buttons.js` — Handles thumbs up/down feedback on agent responses.
+- `feedback-buttons.js` — Handles thumbs up/down feedback on agent responses.
 
 **`/listeners/views`** — Builds Block Kit views:
 
-* `app-home-builder.js` — Constructs the App Home Block Kit view.
-* `feedback-builder.js` — Creates the feedback button block attached to responses.
+- `app-home-builder.js` — Constructs the App Home Block Kit view.
+- `feedback-builder.js` — Creates the feedback button block attached to responses.
 
 ### `/agent`
 
@@ -331,7 +334,7 @@ The `tools` directory contains one example tool (emoji reaction) defined using `
 
 ### `/thread-context`
 
-The `store.js` file implements an in-memory conversation history store, keyed by channel and thread. This enables multi-turn conversations where the agent remembers previous context within a thread. The store has TTL-based cleanup (24 hours) and a max entry limit (1000).
+The `store.js` file implements an in-memory conversation history store, keyed by channel, thread, and user, so each person in a thread has their own conversation. This enables multi-turn conversations where the agent remembers previous context within a thread. The store has TTL-based cleanup (24 hours) and a max entry limit (1000).
 
 ## Troubleshooting
 

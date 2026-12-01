@@ -11,6 +11,15 @@ function isGenericMessageEvent(event) {
 }
 
 /**
+ * @param {import('@slack/types').GenericMessageEvent} event
+ * @param {string | undefined} botUserId
+ * @returns {boolean}
+ */
+function isAppMention(event, botUserId) {
+  return event.text?.includes(`<@${botUserId}>`) ?? false;
+}
+
+/**
  * Handle messages sent to the agent via DM or in threads the bot is part of.
  * @param {import('@slack/bolt').AllMiddlewareArgs & import('@slack/bolt').SlackEventMiddlewareArgs<'message'>} args
  * @returns {Promise<void>}
@@ -28,9 +37,15 @@ export async function handleMessage({ client, context, event, logger, say, saySt
   if (isDm) {
     // DMs are always handled
   } else if (isThreadReply) {
-    // Channel thread replies are handled only if the bot is already engaged
-    const session = sessionStore.getSession(event.channel, /** @type {string} */ (event.thread_ts));
-    if (session === null) return;
+    if (isAppMention(event, context.botUserId)) return;
+
+    const hasOwnSession =
+      sessionStore.getSession(
+        event.channel,
+        /** @type {string} */ (event.thread_ts),
+        /** @type {string} */ (context.userId),
+      ) !== null;
+    if (!hasOwnSession) return;
   } else {
     // Top-level channel messages are handled by app_mentioned
     return;
@@ -43,7 +58,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     const userId = /** @type {string} */ (context.userId);
 
     // Get session ID for conversation context
-    const existingSessionId = sessionStore.getSession(channelId, threadTs);
+    const existingSessionId = sessionStore.getSession(channelId, threadTs, userId);
 
     // Set assistant thread status with loading messages
     await setStatus({
@@ -69,7 +84,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
 
     // Store session ID for future context
     if (newSessionId) {
-      sessionStore.setSession(channelId, threadTs, newSessionId);
+      sessionStore.setSession(channelId, threadTs, userId, newSessionId);
     }
   } catch (e) {
     logger.error(`Failed to handle message: ${e}`);

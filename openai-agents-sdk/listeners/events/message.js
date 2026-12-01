@@ -11,6 +11,15 @@ function isGenericMessageEvent(event) {
 }
 
 /**
+ * @param {import('@slack/types').GenericMessageEvent} event
+ * @param {string | undefined} botUserId
+ * @returns {boolean}
+ */
+function isAppMention(event, botUserId) {
+  return event.text?.includes(`<@${botUserId}>`) ?? false;
+}
+
+/**
  * Handle messages sent to the agent via DM or in threads the bot is part of.
  * @param {import('@slack/bolt').AllMiddlewareArgs & import('@slack/bolt').SlackEventMiddlewareArgs<'message'>} args
  * @returns {Promise<void>}
@@ -28,9 +37,15 @@ export async function handleMessage({ client, context, event, logger, say, saySt
   if (isDm) {
     // DMs are always handled
   } else if (isThreadReply) {
-    // Channel thread replies are handled only if the bot is already engaged
-    const history = conversationStore.getHistory(event.channel, /** @type {string} */ (event.thread_ts));
-    if (history === null) return;
+    if (isAppMention(event, context.botUserId)) return;
+
+    const hasOwnHistory =
+      conversationStore.getHistory(
+        event.channel,
+        /** @type {string} */ (event.thread_ts),
+        /** @type {string} */ (context.userId),
+      ) !== null;
+    if (!hasOwnHistory) return;
   } else {
     // Top-level channel messages are handled by app_mentioned
     return;
@@ -43,7 +58,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     const userId = /** @type {string} */ (context.userId);
 
     // Get conversation history
-    const history = conversationStore.getHistory(channelId, threadTs);
+    const history = conversationStore.getHistory(channelId, threadTs, userId);
 
     // Set assistant thread status with loading messages
     await setStatus({
@@ -72,7 +87,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     await streamer.stop({ blocks: feedbackBlocks });
 
     // Store conversation history
-    conversationStore.setHistory(channelId, threadTs, result.history);
+    conversationStore.setHistory(channelId, threadTs, userId, result.history);
   } catch (e) {
     logger.error(`Failed to handle message: ${e}`);
     await say({
