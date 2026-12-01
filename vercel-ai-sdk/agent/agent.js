@@ -64,9 +64,21 @@ export function createStarterAgent(deps, mcpTools = {}) {
 /**
  * @param {import('ai').ModelMessage[]} messages
  * @param {import('./deps.js').AgentDeps} deps
+ * @param {() => Promise<boolean>} [isStopped] - Checked before each step, to abort the run after the stop button.
  * @returns {Promise<{ text: string, messages: import('ai').ModelMessage[] }>}
  */
-export async function runAgent(messages, deps) {
+export async function runAgent(messages, deps, isStopped = async () => false) {
+  const stop = new AbortController();
+  const call = {
+    messages,
+    abortSignal: stop.signal,
+    onStepStart: async () => {
+      if (await isStopped()) {
+        stop.abort();
+      }
+    },
+  };
+
   if (deps.userToken) {
     const mcp = await createMCPClient({
       transport: {
@@ -78,13 +90,13 @@ export async function runAgent(messages, deps) {
 
     try {
       const agent = createStarterAgent(deps, await mcp.tools());
-      const result = await agent.generate({ messages });
+      const result = await agent.generate(call);
       return { text: result.text, messages: [...messages, ...result.responseMessages] };
     } finally {
       await mcp.close();
     }
   }
 
-  const result = await createStarterAgent(deps).generate({ messages });
+  const result = await createStarterAgent(deps).generate(call);
   return { text: result.text, messages: [...messages, ...result.responseMessages] };
 }

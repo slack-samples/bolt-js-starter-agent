@@ -1,5 +1,5 @@
 import { AgentDeps, runAgent } from '../../agent/index.js';
-import { conversationStore } from '../../thread-context/index.js';
+import { conversationStore, stopStore } from '../../thread-context/index.js';
 import { buildFeedbackBlocks } from '../views/feedback-builder.js';
 
 /**
@@ -8,6 +8,7 @@ import { buildFeedbackBlocks } from '../views/feedback-builder.js';
  * @returns {Promise<void>}
  */
 export async function handleAppMentioned({ client, context, event, logger, say, sayStream, setStatus }) {
+  const isStopped = () => stopStore.isStopped(event.channel, event.thread_ts || event.ts, event.ts);
   try {
     const channelId = event.channel;
     const text = event.text || '';
@@ -42,7 +43,8 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
       : [{ role: 'user', content: cleanedText }];
 
     const deps = new AgentDeps(client, userId, channelId, threadTs, event.ts, context.userToken);
-    const result = await runAgent(messages, deps);
+    const result = await runAgent(messages, deps, isStopped);
+    if (await isStopped()) return;
 
     const streamer = sayStream();
     await streamer.append({ markdown_text: result.text });
@@ -51,6 +53,7 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
 
     await conversationStore.setHistory(channelId, threadTs, userId, result.messages);
   } catch (e) {
+    if (await isStopped()) return;
     logger.error(`Failed to handle app mention: ${e}`);
     await say({
       text: `:warning: Something went wrong! (${e})`,

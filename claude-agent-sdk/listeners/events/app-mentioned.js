@@ -1,5 +1,5 @@
 import { runAgent } from '../../agent/index.js';
-import { sessionStore } from '../../thread-context/index.js';
+import { runStore, sessionStore } from '../../thread-context/index.js';
 import { buildFeedbackBlocks } from '../views/feedback-builder.js';
 
 /**
@@ -8,6 +8,7 @@ import { buildFeedbackBlocks } from '../views/feedback-builder.js';
  * @returns {Promise<void>}
  */
 export async function handleAppMentioned({ client, context, event, logger, say, sayStream, setStatus }) {
+  const run = runStore.start(event.channel, event.thread_ts || event.ts);
   try {
     const channelId = event.channel;
     const text = event.text || '';
@@ -42,7 +43,13 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
 
     // Run the agent with deps for tool access
     const deps = { client, userId, channelId, threadTs, messageTs: event.ts, userToken: context.userToken };
-    const { responseText, sessionId: newSessionId } = await runAgent(cleanedText, existingSessionId ?? undefined, deps);
+    const { responseText, sessionId: newSessionId } = await runAgent(
+      cleanedText,
+      existingSessionId ?? undefined,
+      deps,
+      run,
+    );
+    if (run.signal.aborted) return;
 
     // Stream response in thread with feedback buttons
     const streamer = sayStream();
@@ -55,10 +62,13 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
       sessionStore.setSession(channelId, threadTs, userId, newSessionId);
     }
   } catch (e) {
+    if (run.signal.aborted) return;
     logger.error(`Failed to handle app mention: ${e}`);
     await say({
       text: `:warning: Something went wrong! (${e})`,
       thread_ts: event.thread_ts || event.ts,
     });
+  } finally {
+    runStore.finish(event.channel, event.thread_ts || event.ts, run);
   }
 }
