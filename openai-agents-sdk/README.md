@@ -339,7 +339,7 @@ The `tools` directory contains one example tool (emoji reaction) defined using `
 
 The `store.js` file implements an in-memory conversation history store, keyed by channel, thread, and user, so each person in a thread has their own conversation. This enables multi-turn conversations where the agent remembers previous context within a thread. The store has TTL-based cleanup (24 hours) and a max entry limit (1000).
 
-The `runs.js` file tracks each in-flight run by channel and thread with an `AbortController`, so the stop button can abort it.
+The `runs.js` file tracks each in-flight run by channel and thread with an `AbortController`, so the stop button can abort it. A stop ends only the runs for messages from before it, so a message sent after the stop still gets an answer.
 
 ## Troubleshooting
 
