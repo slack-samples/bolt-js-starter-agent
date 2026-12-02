@@ -343,6 +343,7 @@ Every incoming request is routed to a "listener". This directory groups each lis
 - `app-home-opened.js` — Publishes the App Home view, or pins suggested prompts to the agent DM Messages tab (branches on `event.tab`).
 - `app-mentioned.js` — Responds to @mentions in channels.
 - `message.js` — Responds to direct messages from users.
+- `stream-reply.js` — Streams a response into the thread with feedback buttons, as several messages when it's longer than one message can hold.
 
 **`/listeners/actions`** — Handles interactive components:
 

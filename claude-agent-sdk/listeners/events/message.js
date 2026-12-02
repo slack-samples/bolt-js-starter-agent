@@ -1,6 +1,6 @@
 import { runAgent } from '../../agent/index.js';
 import { sessionStore } from '../../thread-context/index.js';
-import { buildFeedbackBlocks } from '../views/feedback-builder.js';
+import { streamReply } from './stream-reply.js';
 
 /**
  * @param {import('@slack/types').MessageEvent} event
@@ -77,10 +77,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     const { responseText, sessionId: newSessionId } = await runAgent(text, existingSessionId ?? undefined, deps);
 
     // Stream response in thread with feedback buttons
-    const streamer = sayStream();
-    await streamer.append({ markdown_text: responseText });
-    const feedbackBlocks = buildFeedbackBlocks();
-    await streamer.stop({ blocks: feedbackBlocks });
+    await streamReply(sayStream, responseText);
 
     // Store session ID for future context
     if (newSessionId) {

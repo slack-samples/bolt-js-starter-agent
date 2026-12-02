@@ -1,6 +1,6 @@
 import { AgentDeps, runAgent } from '../../agent/index.js';
 import { conversationStore } from '../../thread-context/index.js';
-import { buildFeedbackBlocks } from '../views/feedback-builder.js';
+import { streamReply } from './stream-reply.js';
 
 /**
  * @param {import('@slack/types').MessageEvent} event
@@ -81,10 +81,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     const result = await runAgent(inputItems, deps);
 
     // Stream response in thread with feedback buttons
-    const streamer = sayStream();
-    await streamer.append({ markdown_text: result.finalOutput });
-    const feedbackBlocks = buildFeedbackBlocks();
-    await streamer.stop({ blocks: feedbackBlocks });
+    await streamReply(sayStream, result.finalOutput);
 
     // Store conversation history
     conversationStore.setHistory(channelId, threadTs, userId, result.history);

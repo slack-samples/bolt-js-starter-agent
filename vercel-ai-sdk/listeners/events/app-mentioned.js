@@ -1,6 +1,6 @@
 import { AgentDeps, runAgent } from '../../agent/index.js';
 import { conversationStore } from '../../thread-context/index.js';
-import { buildFeedbackBlocks } from '../views/feedback-builder.js';
+import { streamReply } from './stream-reply.js';
 
 /**
  * Handle app_mention events and run the agent.
@@ -44,10 +44,7 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
     const deps = new AgentDeps(client, userId, channelId, threadTs, event.ts, context.userToken);
     const result = await runAgent(messages, deps);
 
-    const streamer = sayStream();
-    await streamer.append({ markdown_text: result.text });
-    const feedbackBlocks = buildFeedbackBlocks();
-    await streamer.stop({ blocks: feedbackBlocks });
+    await streamReply(sayStream, result.text);
 
     await conversationStore.setHistory(channelId, threadTs, userId, result.messages);
   } catch (e) {

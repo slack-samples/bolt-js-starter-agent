@@ -1,6 +1,6 @@
 import { runAgent } from '../../agent/index.js';
 import { sessionStore } from '../../thread-context/index.js';
-import { buildFeedbackBlocks } from '../views/feedback-builder.js';
+import { streamReply } from './stream-reply.js';
 
 /**
  * Handle app_mention events and run the agent.
@@ -45,10 +45,7 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
     const { responseText, sessionId: newSessionId } = await runAgent(cleanedText, existingSessionId ?? undefined, deps);
 
     // Stream response in thread with feedback buttons
-    const streamer = sayStream();
-    await streamer.append({ markdown_text: responseText });
-    const feedbackBlocks = buildFeedbackBlocks();
-    await streamer.stop({ blocks: feedbackBlocks });
+    await streamReply(sayStream, responseText);
 
     // Store session ID for future context
     if (newSessionId) {
