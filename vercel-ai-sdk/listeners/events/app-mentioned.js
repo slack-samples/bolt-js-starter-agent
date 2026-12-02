@@ -46,14 +46,17 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
   } catch (e) {
     if (await isStopped()) return;
     logger.error(`Failed to handle app mention: ${e}`);
-    await say({
-      text: `:warning: Something went wrong! (${e})`,
-      thread_ts: event.thread_ts || event.ts,
-    });
-    await client.agents.sessions.setStatus({
-      channel_id: event.channel,
-      thread_ts: event.thread_ts || event.ts,
-      status: 'active',
-    });
+    try {
+      await say({
+        text: `:warning: Something went wrong! (${e})`,
+        thread_ts: event.thread_ts || event.ts,
+      });
+    } finally {
+      await client.agents.sessions.setStatus({
+        channel_id: event.channel,
+        thread_ts: event.thread_ts || event.ts,
+        status: 'active',
+      });
+    }
   }
 }

@@ -6,7 +6,10 @@ import { runStore } from '../../thread-context/index.js';
  * @returns {Promise<void>}
  */
 export async function handleAgentSessionStopped({ client, event }) {
-  runStore.stop(event.channel, event.thread_ts);
-  await client.agents.sessions.setStatus({ channel_id: event.channel, thread_ts: event.thread_ts, status: 'active' });
-  await client.chat.postMessage({ channel: event.channel, thread_ts: event.thread_ts, text: 'Stopped.' });
+  runStore.stop(event.channel, event.thread_ts, event.event_ts);
+  try {
+    await client.agents.sessions.setStatus({ channel_id: event.channel, thread_ts: event.thread_ts, status: 'active' });
+  } finally {
+    await client.chat.postMessage({ channel: event.channel, thread_ts: event.thread_ts, text: 'Stopped.' });
+  }
 }

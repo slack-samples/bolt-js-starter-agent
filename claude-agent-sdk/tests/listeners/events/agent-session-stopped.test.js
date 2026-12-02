@@ -18,12 +18,12 @@ describe('handleAgentSessionStopped', () => {
   async function stop() {
     await handleAgentSessionStopped({
       client,
-      event: { channel: 'C123', thread_ts: '1.0', streaming_message_ts: [] },
+      event: { channel: 'C123', thread_ts: '1.0', event_ts: '3.0', streaming_message_ts: [] },
     });
   }
 
   it('aborts the thread run, confirms the stop, and leaves processing', async () => {
-    const run = runStore.start('C123', '1.0');
+    const run = runStore.start('C123', '1.0', '1.0');
 
     await stop();
 

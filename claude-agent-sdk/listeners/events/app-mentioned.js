@@ -8,7 +8,7 @@ import { buildFeedbackBlocks } from '../views/feedback-builder.js';
  * @returns {Promise<void>}
  */
 export async function handleAppMentioned({ client, context, event, logger, say, sayStream }) {
-  const run = runStore.start(event.channel, event.thread_ts || event.ts);
+  const run = runStore.start(event.channel, event.thread_ts || event.ts, event.ts);
   try {
     const channelId = event.channel;
     const text = event.text || '';
@@ -26,7 +26,7 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
       return;
     }
 
-    // Set assistant thread status with loading messages
+    // Mark the session processing, which shows the stop button
     await client.agents.sessions.setStatus({ channel_id: channelId, thread_ts: threadTs, status: 'processing' });
 
     // Get session ID for conversation context
@@ -55,15 +55,18 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
   } catch (e) {
     if (run.signal.aborted) return;
     logger.error(`Failed to handle app mention: ${e}`);
-    await say({
-      text: `:warning: Something went wrong! (${e})`,
-      thread_ts: event.thread_ts || event.ts,
-    });
-    await client.agents.sessions.setStatus({
-      channel_id: event.channel,
-      thread_ts: event.thread_ts || event.ts,
-      status: 'active',
-    });
+    try {
+      await say({
+        text: `:warning: Something went wrong! (${e})`,
+        thread_ts: event.thread_ts || event.ts,
+      });
+    } finally {
+      await client.agents.sessions.setStatus({
+        channel_id: event.channel,
+        thread_ts: event.thread_ts || event.ts,
+        status: 'active',
+      });
+    }
   } finally {
     runStore.finish(event.channel, event.thread_ts || event.ts, run);
   }

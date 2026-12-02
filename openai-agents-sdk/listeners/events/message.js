@@ -51,7 +51,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     return;
   }
 
-  const run = runStore.start(event.channel, event.thread_ts || event.ts);
+  const run = runStore.start(event.channel, event.thread_ts || event.ts, event.ts);
   try {
     const channelId = event.channel;
     const text = event.text || '';
@@ -61,7 +61,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     // Get conversation history
     const history = conversationStore.getHistory(channelId, threadTs, userId);
 
-    // Set assistant thread status with loading messages
+    // Mark the session processing, which shows the stop button
     await client.agents.sessions.setStatus({ channel_id: channelId, thread_ts: threadTs, status: 'processing' });
 
     // Build input for the agent
@@ -84,15 +84,18 @@ export async function handleMessage({ client, context, event, logger, say, saySt
   } catch (e) {
     if (run.signal.aborted) return;
     logger.error(`Failed to handle message: ${e}`);
-    await say({
-      text: `:warning: Something went wrong! (${e})`,
-      thread_ts: event.thread_ts || event.ts,
-    });
-    await client.agents.sessions.setStatus({
-      channel_id: event.channel,
-      thread_ts: event.thread_ts || event.ts,
-      status: 'active',
-    });
+    try {
+      await say({
+        text: `:warning: Something went wrong! (${e})`,
+        thread_ts: event.thread_ts || event.ts,
+      });
+    } finally {
+      await client.agents.sessions.setStatus({
+        channel_id: event.channel,
+        thread_ts: event.thread_ts || event.ts,
+        status: 'active',
+      });
+    }
   } finally {
     runStore.finish(event.channel, event.thread_ts || event.ts, run);
   }
