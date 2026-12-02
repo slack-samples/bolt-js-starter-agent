@@ -24,7 +24,7 @@ function isAppMention(event, botUserId) {
  * @param {import('@slack/bolt').AllMiddlewareArgs & import('@slack/bolt').SlackEventMiddlewareArgs<'message'>} args
  * @returns {Promise<void>}
  */
-export async function handleMessage({ client, context, event, logger, say, sayStream, setStatus }) {
+export async function handleMessage({ client, context, event, logger, say, sayStream }) {
   if (!isGenericMessageEvent(event)) return;
 
   if (event.bot_id) return;
@@ -54,16 +54,7 @@ export async function handleMessage({ client, context, event, logger, say, saySt
 
     const history = await conversationStore.getHistory(channelId, threadTs, userId);
 
-    await setStatus({
-      status: 'Thinking\u2026',
-      loading_messages: [
-        'Teaching the hamsters to type faster\u2026',
-        'Untangling the internet cables\u2026',
-        'Consulting the office goldfish\u2026',
-        'Polishing up the response just for you\u2026',
-        'Convincing the AI to stop overthinking\u2026',
-      ],
-    });
+    await client.agents.sessions.setStatus({ channel_id: channelId, thread_ts: threadTs, status: 'processing' });
 
     /** @type {import('ai').ModelMessage[]} */
     const messages = history ? [...history, { role: 'user', content: text }] : [{ role: 'user', content: text }];
@@ -84,6 +75,11 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     await say({
       text: `:warning: Something went wrong! (${e})`,
       thread_ts: event.thread_ts || event.ts,
+    });
+    await client.agents.sessions.setStatus({
+      channel_id: event.channel,
+      thread_ts: event.thread_ts || event.ts,
+      status: 'active',
     });
   }
 }

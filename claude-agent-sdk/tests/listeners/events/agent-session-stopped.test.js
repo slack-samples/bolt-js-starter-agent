@@ -42,6 +42,10 @@ describe('handleAgentSessionStopped', () => {
 
   it('a stopped run posts nothing more', async () => {
     const say = mock.fn(async () => {});
+    client.agents.sessions.setStatus.mock.mockImplementationOnce(async () => {
+      await stop();
+      throw new Error('stop before running the agent');
+    });
     await handleAppMentioned({
       client,
       context: { botUserId: 'UBOT', userId: 'U123' },
@@ -49,10 +53,6 @@ describe('handleAgentSessionStopped', () => {
       logger: { error: mock.fn() },
       say,
       sayStream: mock.fn(),
-      setStatus: mock.fn(async () => {
-        await stop();
-        throw new Error('stop before running the agent');
-      }),
     });
 
     assert.strictEqual(say.mock.callCount(), 0);

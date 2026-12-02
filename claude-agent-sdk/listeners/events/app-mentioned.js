@@ -7,7 +7,7 @@ import { buildFeedbackBlocks } from '../views/feedback-builder.js';
  * @param {import('@slack/bolt').AllMiddlewareArgs & import('@slack/bolt').SlackEventMiddlewareArgs<'app_mention'>} args
  * @returns {Promise<void>}
  */
-export async function handleAppMentioned({ client, context, event, logger, say, sayStream, setStatus }) {
+export async function handleAppMentioned({ client, context, event, logger, say, sayStream }) {
   const run = runStore.start(event.channel, event.thread_ts || event.ts);
   try {
     const channelId = event.channel;
@@ -27,16 +27,7 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
     }
 
     // Set assistant thread status with loading messages
-    await setStatus({
-      status: 'Thinking\u2026',
-      loading_messages: [
-        'Teaching the hamsters to type faster\u2026',
-        'Untangling the internet cables\u2026',
-        'Consulting the office goldfish\u2026',
-        'Polishing up the response just for you\u2026',
-        'Convincing the AI to stop overthinking\u2026',
-      ],
-    });
+    await client.agents.sessions.setStatus({ channel_id: channelId, thread_ts: threadTs, status: 'processing' });
 
     // Get session ID for conversation context
     const existingSessionId = sessionStore.getSession(channelId, threadTs, userId);
@@ -67,6 +58,11 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
     await say({
       text: `:warning: Something went wrong! (${e})`,
       thread_ts: event.thread_ts || event.ts,
+    });
+    await client.agents.sessions.setStatus({
+      channel_id: event.channel,
+      thread_ts: event.thread_ts || event.ts,
+      status: 'active',
     });
   } finally {
     runStore.finish(event.channel, event.thread_ts || event.ts, run);
