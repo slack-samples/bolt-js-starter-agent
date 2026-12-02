@@ -10,7 +10,7 @@ describe('RunStore', () => {
     const after = store.start('C123', '1.0', '4.0');
     const elsewhere = store.start('C123', '5.0', '2.0');
 
-    store.stop('C123', '1.0', '3.0');
+    store.stopBefore('C123', '1.0', '3.0');
 
     assert.strictEqual(before.signal.aborted, true);
     assert.strictEqual(after.signal.aborted, false);

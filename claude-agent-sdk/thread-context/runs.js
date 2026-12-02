@@ -38,13 +38,12 @@ export class RunStore {
   }
 
   /**
-   * Abort a thread's runs for messages from before the stop, so a run that started after it keeps going.
    * @param {string} channelId
    * @param {string} threadTs
    * @param {string} stoppedTs - When the stop button was pressed.
    * @returns {void}
    */
-  stop(channelId, threadTs, stoppedTs) {
+  stopBefore(channelId, threadTs, stoppedTs) {
     const key = `${channelId}:${threadTs}`;
     const runs = this._runs.get(key);
     for (const [controller, messageTs] of runs ?? []) {

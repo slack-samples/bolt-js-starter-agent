@@ -26,7 +26,6 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
       return;
     }
 
-    // Mark the session processing, which shows the stop button
     await client.agents.sessions.setStatus({ channel_id: channelId, thread_ts: threadTs, status: 'processing' });
 
     // Get session ID for conversation context

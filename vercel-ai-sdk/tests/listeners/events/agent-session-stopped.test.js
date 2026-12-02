@@ -40,6 +40,25 @@ describe('handleAgentSessionStopped', () => {
     });
   });
 
+  it('confirms it and leaves processing when the stop cannot be saved', async (t) => {
+    t.mock.method(stopStore, 'stop', async () => {
+      throw new Error('cache down');
+    });
+
+    await assert.rejects(stop('1.0'), /cache down/);
+
+    assert.deepStrictEqual(client.agents.sessions.setStatus.mock.calls[0].arguments[0], {
+      channel_id: 'C123',
+      thread_ts: '1.0',
+      status: 'active',
+    });
+    assert.deepStrictEqual(client.chat.postMessage.mock.calls[0].arguments[0], {
+      channel: 'C123',
+      thread_ts: '1.0',
+      text: 'Stopped.',
+    });
+  });
+
   it('a stopped run posts nothing more', async () => {
     const say = mock.fn(async () => {});
     client.agents.sessions.setStatus.mock.mockImplementationOnce(async () => {

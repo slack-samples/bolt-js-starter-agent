@@ -61,7 +61,6 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     // Get session ID for conversation context
     const existingSessionId = sessionStore.getSession(channelId, threadTs, userId);
 
-    // Mark the session processing, which shows the stop button
     await client.agents.sessions.setStatus({ channel_id: channelId, thread_ts: threadTs, status: 'processing' });
 
     // Run the agent with deps for tool access
