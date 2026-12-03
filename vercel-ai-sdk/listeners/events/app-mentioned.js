@@ -1,5 +1,5 @@
 import { AgentDeps, runAgent } from '../../agent/index.js';
-import { conversationStore } from '../../thread-context/index.js';
+import { conversationStore, stopStore } from '../../thread-context/index.js';
 import { buildFeedbackBlocks } from '../views/feedback-builder.js';
 
 /**
@@ -7,7 +7,8 @@ import { buildFeedbackBlocks } from '../views/feedback-builder.js';
  * @param {import('@slack/bolt').AllMiddlewareArgs & import('@slack/bolt').SlackEventMiddlewareArgs<'app_mention'>} args
  * @returns {Promise<void>}
  */
-export async function handleAppMentioned({ client, context, event, logger, say, sayStream, setStatus }) {
+export async function handleAppMentioned({ client, context, event, logger, say, sayStream }) {
+  const isStopped = () => stopStore.isStopped(event.channel, event.thread_ts || event.ts, event.ts);
   try {
     const channelId = event.channel;
     const text = event.text || '';
@@ -24,16 +25,7 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
       return;
     }
 
-    await setStatus({
-      status: 'Thinking\u2026',
-      loading_messages: [
-        'Teaching the hamsters to type faster\u2026',
-        'Untangling the internet cables\u2026',
-        'Consulting the office goldfish\u2026',
-        'Polishing up the response just for you\u2026',
-        'Convincing the AI to stop overthinking\u2026',
-      ],
-    });
+    await client.agents.sessions.setStatus({ channel_id: channelId, thread_ts: threadTs, status: 'processing' });
 
     const history = await conversationStore.getHistory(channelId, threadTs, userId);
     /** @type {import('ai').ModelMessage[]} */
@@ -42,7 +34,8 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
       : [{ role: 'user', content: cleanedText }];
 
     const deps = new AgentDeps(client, userId, channelId, threadTs, event.ts, context.userToken);
-    const result = await runAgent(messages, deps);
+    const result = await runAgent(messages, deps, isStopped);
+    if (await isStopped()) return;
 
     const streamer = sayStream();
     await streamer.append({ markdown_text: result.text });
@@ -51,10 +44,19 @@ export async function handleAppMentioned({ client, context, event, logger, say, 
 
     await conversationStore.setHistory(channelId, threadTs, userId, result.messages);
   } catch (e) {
+    if (await isStopped()) return;
     logger.error(`Failed to handle app mention: ${e}`);
-    await say({
-      text: `:warning: Something went wrong! (${e})`,
-      thread_ts: event.thread_ts || event.ts,
-    });
+    try {
+      await say({
+        text: `:warning: Something went wrong! (${e})`,
+        thread_ts: event.thread_ts || event.ts,
+      });
+    } finally {
+      await client.agents.sessions.setStatus({
+        channel_id: event.channel,
+        thread_ts: event.thread_ts || event.ts,
+        status: 'active',
+      });
+    }
   }
 }

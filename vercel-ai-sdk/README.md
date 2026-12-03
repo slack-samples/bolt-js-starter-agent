@@ -287,6 +287,8 @@ Once the agent is running, there are several ways to interact:
 
 **Assistant Panel** — Click _Add Agent_ in the top-right corner of Slack, select the agent from the list, then pick a suggested prompt or type a message.
 
+**Stop button** — While the agent is thinking, click the stop button on its loading indicator. The agent stops the run before its next step, confirms the stop in the thread, and posts no reply.
+
 ### Linting
 
 ```sh
@@ -340,6 +342,7 @@ Every incoming request is routed to a "listener". This directory groups each lis
 
 **`/listeners/events`** — Handles incoming events:
 
+- `agent-session-stopped.js` — Stops the thread's runs when the stop button is pressed.
 - `app-home-opened.js` — Publishes the App Home view, or pins suggested prompts to the agent DM Messages tab (branches on `event.tab`).
 - `app-mentioned.js` — Responds to @mentions in channels.
 - `message.js` — Responds to direct messages from users.
@@ -364,6 +367,8 @@ The `tools` directory contains one example tool (emoji reaction) defined using `
 ### `/thread-context`
 
 The `store.js` file keeps conversation history in [Vercel Runtime Cache](https://vercel.com/docs/runtime-cache), keyed by channel, thread, and user, so each person in a thread has their own conversation. This enables multi-turn conversations where the agent remembers previous context within a thread. Entries expire after 24 hours. Outside Vercel, such as with `slack run`, the store falls back to an in-memory cache. That cache has no size limit and drops an expired entry only when it's read, so a long-running `slack run` keeps every thread until it restarts.
+
+The `stops.js` file records each stop button press in Runtime Cache, keyed by channel and thread. On Vercel the stop arrives in a different function invocation than the run it stops, so they can't share memory. The run checks the cache before each step and aborts once the thread was stopped after its message, so a model call that's already under way finishes first, along with any tools it calls. Entries expire after an hour, matching the timeout for a session in `processing`.
 
 ### `/oauth`
 

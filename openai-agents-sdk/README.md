@@ -274,6 +274,8 @@ Once the agent is running, there are several ways to interact:
 
 **Assistant Panel** — Click _Add Agent_ in the top-right corner of Slack, select the agent from the list, then pick a suggested prompt or type a message.
 
+**Stop button** — While the agent is thinking, click the stop button on its loading indicator. The agent aborts the run, confirms the stop in the thread, and posts no reply.
+
 ### Linting
 
 ```sh
@@ -311,6 +313,7 @@ Every incoming request is routed to a "listener". This directory groups each lis
 
 **`/listeners/events`** — Handles incoming events:
 
+- `agent-session-stopped.js` — Stops the thread's runs when the stop button is pressed.
 - `app-home-opened.js` — Publishes the App Home view, or pins suggested prompts to the agent DM Messages tab (branches on `event.tab`).
 - `app-mentioned.js` — Responds to @mentions in channels.
 - `message.js` — Responds to direct messages from users.
@@ -335,6 +338,8 @@ The `tools` directory contains one example tool (emoji reaction) defined using `
 ### `/thread-context`
 
 The `store.js` file implements an in-memory conversation history store, keyed by channel, thread, and user, so each person in a thread has their own conversation. This enables multi-turn conversations where the agent remembers previous context within a thread. The store has TTL-based cleanup (24 hours) and a max entry limit (1000).
+
+The `runs.js` file tracks each in-flight run by channel and thread with an `AbortController`, so the stop button can abort it. A stop ends only the runs for messages from before it, so a message sent after the stop still gets an answer.
 
 ## Troubleshooting
 

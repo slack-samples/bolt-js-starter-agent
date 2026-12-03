@@ -15,13 +15,15 @@ describe('handleAppMentioned', () => {
       throw new Error('stop before running the agent');
     });
     await handleAppMentioned({
-      client: { reactions: { add: mock.fn(async () => {}) } },
+      client: {
+        agents: { sessions: { setStatus: mock.fn(async () => {}) } },
+        reactions: { add: mock.fn(async () => {}) },
+      },
       context: { botUserId: 'UBOT', userId: 'U456' },
       event: { channel: 'C123', text: '<@UBOT> what did you find?', thread_ts: '1.0', ts: '3.0', user: 'U456' },
       logger: { error: mock.fn() },
       say: mock.fn(async () => {}),
       sayStream: mock.fn(),
-      setStatus: mock.fn(async () => {}),
     });
     assert.deepStrictEqual(lookup.mock.calls[0].arguments, ['C123', '1.0', 'U456']);
     mock.restoreAll();
