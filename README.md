@@ -80,7 +80,3 @@ Once the agent is running, there are several ways to interact:
 - **Assistant Panel** — Click _Add Agent_ in the top-right corner of Slack, select the agent, and choose a suggested prompt like _Write a Message_, _Summarize_, or _Brainstorm_.
 
 For full setup instructions, pick a framework above and follow the README in that directory.
-
-## Local Development
-
-This repo uses [`@slack/bolt`](https://www.npmjs.com/package/@slack/bolt) from npm.
