@@ -6,7 +6,11 @@ updates:
       - "/claude-agent-sdk"
       - "/vercel-ai-sdk"
     schedule:
-      interval: "weekly"
+      interval: "daily"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "@slack/*"
     groups:
       ai-sdk:
         patterns:
@@ -18,4 +22,8 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "slackapi/*"
