@@ -16,7 +16,7 @@
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.11.3",
     "@vercel/slack-bolt": "^1.7.7",
-    "ai": "^7.0.185",
+    "ai": "^7.0.186",
     "dotenv": "~18.0.10",
     "zod": "^4.6.7"
   },
