@@ -14,7 +14,7 @@
     "@ai-sdk/mcp": "^2.0.109",
     "@slack/bolt": "^5.2.0",
     "@vercel/blob": "^2.9.0",
-    "@vercel/functions": "^3.11.3",
+    "@vercel/functions": "^3.12.1",
     "@vercel/slack-bolt": "^1.7.7",
     "ai": "^7.0.188",
     "dotenv": "~18.0.10",
