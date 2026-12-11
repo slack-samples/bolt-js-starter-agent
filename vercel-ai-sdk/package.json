@@ -11,12 +11,12 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@ai-sdk/mcp": "^2.0.109",
+    "@ai-sdk/mcp": "^2.0.110",
     "@slack/bolt": "^5.2.0",
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.12.1",
     "@vercel/slack-bolt": "^1.7.7",
-    "ai": "^7.0.188",
+    "ai": "^7.1.0",
     "dotenv": "~18.0.10",
     "zod": "^4.6.7"
   },
