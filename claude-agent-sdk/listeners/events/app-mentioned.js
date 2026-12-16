@@ -8,6 +8,8 @@ import { buildFeedbackBlocks } from '../views/feedback-builder.js';
  * @returns {Promise<void>}
  */
 export async function handleAppMentioned({ client, context, event, logger, say, sayStream }) {
+  if (event.bot_id) return;
+
   const run = runStore.start(event.channel, event.thread_ts || event.ts, event.ts);
   try {
     const channelId = event.channel;
