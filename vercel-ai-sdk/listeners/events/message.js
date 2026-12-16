@@ -68,7 +68,11 @@ export async function handleMessage({ client, context, event, logger, say, saySt
     const feedbackBlocks = buildFeedbackBlocks();
     await streamer.stop({ blocks: feedbackBlocks });
 
-    await conversationStore.setHistory(channelId, threadTs, userId, result.messages);
+    try {
+      await conversationStore.setHistory(channelId, threadTs, userId, result.messages);
+    } catch (e) {
+      logger.error(`Failed to save the conversation history: ${e}`);
+    }
   } catch (e) {
     if (await isStopped()) return;
     logger.error(`Failed to handle message: ${e}`);
