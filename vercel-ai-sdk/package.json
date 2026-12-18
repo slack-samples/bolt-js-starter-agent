@@ -11,7 +11,7 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@ai-sdk/mcp": "^2.0.113",
+    "@ai-sdk/mcp": "^2.0.114",
     "@slack/bolt": "^5.2.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.12.3",
