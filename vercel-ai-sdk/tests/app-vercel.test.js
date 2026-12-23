@@ -3,7 +3,6 @@ import { createHmac } from 'node:crypto';
 import { before, describe, it } from 'node:test';
 
 describe('app-vercel', () => {
-  let handler;
   let receiver;
 
   before(async () => {
@@ -12,14 +11,14 @@ describe('app-vercel', () => {
     process.env.SLACK_CLIENT_SECRET = 'test-client-secret';
     process.env.SLACK_BOT_TOKEN = 'xoxb-test';
     process.env.SLACK_STATE_SECRET = 'test-state-secret';
-    ({ handler, receiver } = await import('../app-vercel.js'));
+    ({ receiver } = await import('../app-vercel.js'));
   });
 
   it('answers url_verification with the challenge', async () => {
     const body = JSON.stringify({ type: 'url_verification', challenge: 'abc' });
     const timestamp = Math.floor(Date.now() / 1000);
     const signature = `v0=${createHmac('sha256', 'test-secret').update(`v0:${timestamp}:${body}`).digest('hex')}`;
-    const response = await handler(
+    const response = await receiver.POST(
       new Request('https://x.vercel.app/slack/events', {
         method: 'POST',
         headers: {
@@ -37,7 +36,7 @@ describe('app-vercel', () => {
   it('rejects a request with a bad signature', async () => {
     const body = JSON.stringify({ type: 'url_verification', challenge: 'abc' });
     const timestamp = Math.floor(Date.now() / 1000);
-    const response = await handler(
+    const response = await receiver.POST(
       new Request('https://x.vercel.app/slack/events', {
         method: 'POST',
         headers: {
@@ -52,7 +51,7 @@ describe('app-vercel', () => {
   });
 
   it('serves the install page', async () => {
-    const response = await receiver.handleInstall(new Request('https://x.vercel.app/slack/install'));
+    const response = await receiver.GET(new Request('https://x.vercel.app/slack/install'));
     assert.ok([200, 302].includes(response.status));
   });
 });

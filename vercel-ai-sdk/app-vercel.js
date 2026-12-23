@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { App, LogLevel } from '@slack/bolt';
-import { createHandler, VercelReceiver } from '@vercel/slack-bolt';
+import { VercelReceiver } from '@vercel/slack-bolt';
 
 import { registerListeners } from './listeners/index.js';
 import { BlobInstallationStore } from './oauth/installation-store.js';
@@ -19,6 +19,8 @@ export const receiver = new VercelReceiver({
   redirectUri: process.env.SLACK_REDIRECT_URI,
   installationStore: new BlobInstallationStore(),
   installerOptions: {
+    installPath: '/slack/install',
+    redirectUriPath: '/slack/oauth_redirect',
     stateVerification: true,
     userScopes,
   },
@@ -32,5 +34,3 @@ export const app = new App({
 });
 
 registerListeners(app);
-
-export const handler = createHandler(app, receiver);
