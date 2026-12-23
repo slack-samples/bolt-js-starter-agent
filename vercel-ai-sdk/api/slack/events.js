@@ -1,7 +1,7 @@
-import { handler } from '../../app-vercel.js';
+import { receiver } from '../../app-vercel.js';
 
 /**
  * @param {Request} request
  * @returns {Promise<Response>}
  */
-export const POST = (request) => handler(request);
+export const POST = receiver.POST;
