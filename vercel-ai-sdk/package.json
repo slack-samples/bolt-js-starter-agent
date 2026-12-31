@@ -13,7 +13,7 @@
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.122",
     "@slack/bolt": "^5.2.1",
-    "@vercel/blob": "^2.9.0",
+    "@vercel/blob": "^3.0.1",
     "@vercel/functions": "^4.0.8",
     "@vercel/slack-bolt": "^1.7.9",
     "ai": "^7.1.20",
